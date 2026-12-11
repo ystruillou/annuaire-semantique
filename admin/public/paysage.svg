@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 360" preserveAspectRatio="xMidYMax slice">
+  <!-- Côte bretonne au crépuscule : îlots, chaos de granit rose, phare, lande d'ajonc et de bruyère.
+       Illustration originale, dessinée pour ce projet (licence MIT du dépôt). -->
+  <defs>
+    <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c1826"/>
+      <stop offset=".45" stop-color="#1b3a58"/>
+      <stop offset=".72" stop-color="#6f6d7c"/>
+      <stop offset=".86" stop-color="#d99a6a"/>
+      <stop offset="1" stop-color="#f1c27d"/>
+    </linearGradient>
+    <radialGradient id="lueur" cx="1180" cy="236" r="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffd896" stop-opacity=".85"/>
+      <stop offset=".35" stop-color="#f0a860" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#f0a860" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a5d78"/>
+      <stop offset=".4" stop-color="#1d3f5c"/>
+      <stop offset="1" stop-color="#0d2236"/>
+    </linearGradient>
+    <linearGradient id="granit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c98a74"/>
+      <stop offset="1" stop-color="#6e4038"/>
+    </linearGradient>
+    <linearGradient id="granitOmbre" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9c6254"/>
+      <stop offset="1" stop-color="#4a2a26"/>
+    </linearGradient>
+    <linearGradient id="lande" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f5a3a"/>
+      <stop offset="1" stop-color="#16261a"/>
+    </linearGradient>
+    <linearGradient id="faisceau" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#fff3c4" stop-opacity=".6"/>
+      <stop offset=".55" stop-color="#fff3c4" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#fff3c4" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Ciel et soleil couchant -->
+  <rect width="1600" height="360" fill="url(#ciel)"/>
+  <rect width="1600" height="360" fill="url(#lueur)"/>
+  <circle cx="1180" cy="240" r="26" fill="#ffe2a6"/>
+
+  <!-- Nuages étirés -->
+  <g fill="#f6c48e" opacity=".35">
+    <path d="M880 150c60-8 150-6 230 2 40 4 90 3 120-2-50 12-140 16-220 12-60-3-100-6-130-12z"/>
+    <path d="M1260 182c40-6 110-6 170 0 30 3 60 2 80-1-40 10-100 12-160 9-40-2-70-4-90-8z"/>
+  </g>
+  <g fill="#9fb2c4" opacity=".18">
+    <path d="M300 90c90-10 220-8 330 2-80 10-230 12-330-2z"/>
+  </g>
+
+  <!-- Goélands -->
+  <g fill="none" stroke="#0c1826" stroke-width="2.2" stroke-linecap="round" opacity=".7">
+    <path d="M960 110q8-7 15 0q7-7 15 0"/>
+    <path d="M1010 92q6-5 11 0q5-5 11 0"/>
+    <path d="M930 128q5-4 9 0q4-4 9 0"/>
+  </g>
+
+  <!-- Mer -->
+  <rect y="250" width="1600" height="110" fill="url(#mer)"/>
+  <!-- Reflet du soleil -->
+  <g fill="#ffd896">
+    <rect x="1150" y="254" width="60" height="2.5" rx="1.2" opacity=".9"/>
+    <rect x="1135" y="262" width="90" height="2" rx="1" opacity=".7"/>
+    <rect x="1160" y="270" width="45" height="2" rx="1" opacity=".6"/>
+    <rect x="1120" y="279" width="110" height="1.8" rx=".9" opacity=".45"/>
+    <rect x="1150" y="290" width="60" height="1.6" rx=".8" opacity=".35"/>
+    <rect x="1110" y="302" width="120" height="1.5" rx=".7" opacity=".22"/>
+  </g>
+  <!-- Houle -->
+  <g stroke="#9fc0d6" stroke-width="1.2" opacity=".18" fill="none">
+    <path d="M0 268q40-4 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0"/>
+    <path d="M200 290q50-5 100 0t100 0 100 0 100 0 100 0"/>
+    <path d="M40 318q60-6 120 0t120 0 120 0 120 0"/>
+  </g>
+
+  <!-- Îlots au large -->
+  <g fill="#2c3f55">
+    <path d="M520 252c20-14 46-20 70-16 22 3 34 10 52 16z"/>
+    <path d="M660 252c10-7 24-9 36-6 9 2 15 4 22 6z"/>
+    <path d="M1390 252c16-10 38-14 58-11 18 3 30 7 44 11z"/>
+  </g>
+
+  <!-- Chaos de granit rose et phare, à droite -->
+  <path d="M1240 360c10-40 40-62 80-70 26-6 40-20 64-30 30-12 64-8 92 4 22 9 44 8 64 2 30-9 50 0 60 10v84z" fill="url(#granitOmbre)"/>
+  <path d="M1300 360c6-30 26-50 56-58 22-6 34-18 54-26 26-10 56-8 80 2 14 6 30 8 46 6 24-3 44 4 64 18v58z" fill="url(#granit)"/>
+  <g fill="#e0a58c" opacity=".55">
+    <ellipse cx="1405" cy="282" rx="34" ry="12"/>
+    <ellipse cx="1478" cy="276" rx="24" ry="9"/>
+    <ellipse cx="1350" cy="304" rx="22" ry="8"/>
+  </g>
+
+  <!-- Faisceau du phare -->
+  <path d="M1452 160 L820 96 L820 214 L1452 162 Z" fill="url(#faisceau)" opacity=".6"/>
+  <!-- Phare -->
+  <g>
+    <path d="M1442 268l4-92h20l4 92z" fill="#f4f1ea"/>
+    <path d="M1444 236h24l1 14h-26zM1445.5 200h21l.8 14h-22.6z" fill="#b8473c"/>
+    <path d="M1442 268l4-92h6l-3 92z" fill="#d9d3c7"/>
+    <rect x="1441" y="168" width="30" height="8" rx="1.5" fill="#1d2a36"/>
+    <rect x="1446" y="152" width="20" height="16" rx="2" fill="#ffe7a8"/>
+    <path d="M1446 156h20M1456 152v16" stroke="#1d2a36" stroke-width="1.4"/>
+    <path d="M1443 152l13-12 13 12z" fill="#1d2a36"/>
+    <circle cx="1456" cy="160" r="16" fill="#fff3c4" opacity=".25"/>
+  </g>
+  <!-- Maison du gardien -->
+  <path d="M1478 270v-16l14-10 14 10v16z" fill="#efe9de"/>
+  <path d="M1474 256l18-14 18 14z" fill="#3a4654"/>
+
+  <!-- Écume au pied des rochers -->
+  <g fill="#e8eef2" opacity=".6">
+    <path d="M1236 352q14-6 28 0t28 0q-14 5-28 1t-28-1z"/>
+    <path d="M1290 330q10-4 20 0t20 0q-10 4-20 1t-20-1z"/>
+  </g>
+
+  <!-- Lande au premier plan, à gauche : ajonc et bruyère -->
+  <path d="M0 300c80-30 180-46 290-40 70 4 120 22 170 44 40 18 80 34 130 56H0z" fill="url(#lande)"/>
+  <path d="M0 330c90-20 200-26 300-16 60 6 110 20 160 46H0z" fill="#132116"/>
+  <g fill="#e9b318">
+    <circle cx="70" cy="296" r="5"/><circle cx="84" cy="290" r="4"/><circle cx="96" cy="297" r="5"/>
+    <circle cx="150" cy="282" r="4.5"/><circle cx="162" cy="276" r="4"/><circle cx="173" cy="284" r="5"/>
+    <circle cx="242" cy="276" r="4"/><circle cx="254" cy="271" r="5"/><circle cx="266" cy="278" r="4"/>
+    <circle cx="330" cy="284" r="4"/><circle cx="342" cy="280" r="3.5"/>
+    <circle cx="412" cy="300" r="3.5"/><circle cx="422" cy="296" r="3"/>
+    <circle cx="30" cy="310" r="4"/><circle cx="120" cy="318" r="4"/><circle cx="210" cy="306" r="4.5"/>
+  </g>
+  <g fill="#f4cf4a" opacity=".8">
+    <circle cx="78" cy="288" r="2"/><circle cx="158" cy="274" r="2"/><circle cx="250" cy="268" r="2"/>
+  </g>
+  <g fill="#8e5a8f" opacity=".85">
+    <circle cx="40" cy="300" r="3"/><circle cx="48" cy="304" r="2.5"/><circle cx="126" cy="296" r="3"/>
+    <circle cx="200" cy="288" r="3"/><circle cx="210" cy="292" r="2.5"/><circle cx="290" cy="284" r="3"/>
+    <circle cx="370" cy="292" r="3"/><circle cx="380" cy="296" r="2.5"/><circle cx="180" cy="312" r="3"/>
+  </g>
+  <!-- Herbes -->
+  <g stroke="#5f7d4f" stroke-width="1.6" stroke-linecap="round" opacity=".8">
+    <path d="M58 312l-4-14M62 312l2-15M300 300l-3-12M304 300l3-13M440 318l-2-11M444 318l3-10"/>
+  </g>
+</svg>

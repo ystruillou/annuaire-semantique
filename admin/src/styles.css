@@ -1,6 +1,7 @@
 /* ==========================================================================
-   Interface d'administration. Thème « côte bretonne » : bandeau nuit marine
-   semé de mouchetures d'hermine, accent jaune d'ajonc, fond de sable clair,
+   Interface d'administration. Thème « côte bretonne » : bandeau illustré
+   (crépuscule, phare sur le granit rose, lande d'ajonc ; admin/public/paysage.svg),
+   accent jaune d'ajonc, fond de sable clair,
    gris de granite, vert de lichen pour les liens et les informations.
    Polices : Archivo (titres, interface) et Source Serif 4 (texte),
    sous licence SIL OFL 1.1 (voir /admin/fonts).
@@ -78,25 +79,25 @@ a:hover { color: var(--encre); }
   overflow: hidden;
   color: var(--ecume);
   background:
-    radial-gradient(48rem 20rem at 90% -10%, rgb(233 169 15 / .14), transparent 70%),
-    linear-gradient(180deg, var(--nuit), var(--iroise));
+    /* Voile à gauche et en bas : le titre et les onglets restent lisibles sur le paysage. */
+    linear-gradient(90deg, rgb(12 24 38 / .55), rgb(12 24 38 / 0) 55%),
+    linear-gradient(0deg, rgb(12 24 38 / .55), rgb(12 24 38 / 0) 30%),
+    url("/admin/paysage.svg") center bottom / cover no-repeat,
+    var(--nuit);
   border-bottom: 4px solid var(--ajonc);
-  padding: 22px 0 0;
+  padding: 26px 0 0;
+  min-height: 236px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
-
-/* Mouchetures d'hermine en filigrane, comme sur le Gwenn ha du. */
-.bandeau::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='80' viewBox='0 0 72 80'%3E%3Cg fill='%23e8eef2' fill-opacity='.055'%3E%3Cg transform='translate(10 8) scale(.9)'%3E%3Ccircle cx='12' cy='3.2' r='2.6'/%3E%3Ccircle cx='6.2' cy='7.4' r='2.6'/%3E%3Ccircle cx='17.8' cy='7.4' r='2.6'/%3E%3Cpath d='M12 9.5c-1.2 5.5-3.6 10.3-6.8 15.6 2.7-.5 4.9-2 6.8-4.2 1.9 2.2 4.1 3.7 6.8 4.2C15.6 19.8 13.2 15 12 9.5Z'/%3E%3C/g%3E%3Cg transform='translate(46 48) scale(.9)'%3E%3Ccircle cx='12' cy='3.2' r='2.6'/%3E%3Ccircle cx='6.2' cy='7.4' r='2.6'/%3E%3Ccircle cx='17.8' cy='7.4' r='2.6'/%3E%3Cpath d='M12 9.5c-1.2 5.5-3.6 10.3-6.8 15.6 2.7-.5 4.9-2 6.8-4.2 1.9 2.2 4.1 3.7 6.8 4.2C15.6 19.8 13.2 15 12 9.5Z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-  pointer-events: none;
-}
+.bandeau .conteneur { width: 100%; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; }
 
 .bandeau .conteneur { position: relative; }
 
-.marque { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
-.marque .hermine { width: 30px; height: 35px; fill: var(--ajonc); flex: none; }
+.marque { display: flex; align-items: center; gap: 14px; }
+.bandeau h1, .surtitre { text-shadow: 0 1px 12px rgb(12 24 38 / .6); }
+.marque .phare { width: 30px; height: 32px; fill: var(--ajonc); flex: none; }
 .surtitre {
   margin: 0 0 2px; font-family: var(--titre); font-size: 12.5px; font-weight: 500;
   letter-spacing: .08em; text-transform: uppercase; color: #a9bccb;
@@ -111,7 +112,9 @@ a:hover { color: var(--encre); }
   color: var(--ecume); text-decoration: none; font-family: var(--titre); font-size: 15px; font-weight: 500;
   padding: 10px 16px; border-radius: 6px 6px 0 0;
 }
-.bandeau nav a:hover { background: rgb(232 238 242 / .1); color: #fff; }
+.bandeau nav a { text-shadow: 0 1px 6px rgb(12 24 38 / .8); }
+.bandeau nav a:hover { background: rgb(12 24 38 / .45); color: #fff; }
+.bandeau nav a.actif { text-shadow: none; }
 .bandeau nav a.actif { background: var(--ajonc); color: var(--nuit); font-weight: 650; }
 .bandeau nav a.actif:hover { background: var(--ajonc); color: var(--nuit); }
 

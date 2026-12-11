@@ -12,9 +12,8 @@ import { BacASable, Session } from './api';
     <header class="bandeau">
       <div class="conteneur">
         <div class="marque">
-          <svg class="hermine" viewBox="0 0 24 28" aria-hidden="true">
-            <circle cx="12" cy="3.2" r="2.6" /><circle cx="6.2" cy="7.4" r="2.6" /><circle cx="17.8" cy="7.4" r="2.6" />
-            <path d="M12 9.5c-1.2 5.5-3.6 10.3-6.8 15.6 2.7-.5 4.9-2 6.8-4.2 1.9 2.2 4.1 3.7 6.8 4.2C15.6 19.8 13.2 15 12 9.5Z" />
+          <svg class="phare" viewBox="0 0 28 30" aria-hidden="true">
+            <path d="M9 30l1.6-17h6.8L19 30z" /><path d="M8.5 11h11v2h-11z" /><path d="M10.5 5h7v6h-7z" opacity=".9" /><path d="M9.5 5L14 1l4.5 4z" />
           </svg>
           <div>
             <p class="surtitre">Démonstrateur · Java, RDF, SHACL, Elasticsearch</p>
