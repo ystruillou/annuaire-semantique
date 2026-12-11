@@ -50,6 +50,9 @@ services:
       ANNUAIRE_ELASTICSEARCH: http://elasticsearch:9200
       ANNUAIRE_ADMIN_JETON: ${ANNUAIRE_ADMIN_JETON:?définir ANNUAIRE_ADMIN_JETON}
       ANNUAIRE_EXEMPLE: ${ANNUAIRE_EXEMPLE:-false}
+      # Démonstration publique : essais sans jeton, données d'exemple protégées, remise à zéro chaque nuit.
+      # Mettre ANNUAIRE_BAC_A_SABLE=false dans .env pour une base qui garde ses données.
+      ANNUAIRE_BAC_A_SABLE: ${ANNUAIRE_BAC_A_SABLE:-true}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/annuaire
       SPRING_DATASOURCE_USERNAME: annuaire
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}

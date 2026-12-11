@@ -48,8 +48,8 @@ jobs:
       - name: Attendre l'application
         run: |
           for i in $(seq 1 60); do
-            # Les widgets sont créés en dernier : leur présence marque la fin du chargement des données d'exemple.
-            curl -fs http://127.0.0.1:8096/api/widgets | grep -q '"type":"carte"' && exit 0
+            # Les widgets d'exemple sont protégés en dernier : leur présence marque la fin de la remise à zéro.
+            curl -fs http://127.0.0.1:8096/api/bac-a-sable | grep -q '"widgets":\["' && exit 0
             sleep 5
           done
           docker compose -f deploiement/docker-compose.yml logs --tail 80
@@ -57,9 +57,18 @@ jobs:
       - name: Recherche (Elasticsearch)
         run: |
           curl -fs 'http://127.0.0.1:8096/api/recherche?q=voilerie&domaine=nautisme' | grep -q '"total":2'
-      - name: Écriture refusée sans jeton
+      - name: Bac à sable (essais sans jeton)
         run: |
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"libelle":"X"}' http://127.0.0.1:8096/api/domaines)" = 401
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          # Un visiteur crée un domaine.
+          test "$(code -X POST -H 'Content-Type: application/json' -d '{"libelle":"Essai CI"}' http://127.0.0.1:8096/api/domaines)" = 201
+          # Il ne peut pas supprimer un widget d'exemple.
+          ID=$(curl -fs http://127.0.0.1:8096/api/widgets | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+          test "$(code -X DELETE http://127.0.0.1:8096/api/widgets/$ID)" = 403
+          # Hors des adresses d'essai, le jeton reste exigé ; un jeton faux est refusé.
+          test "$(code -X POST http://127.0.0.1:8096/api/index/reconstruire)" = 401
+          test "$(code -X POST -H 'Authorization: Bearer faux-jeton-de-seize-car' -H 'Content-Type: application/json' -d '{"libelle":"Y"}' http://127.0.0.1:8096/api/domaines)" = 401
+          curl -fs http://127.0.0.1:8096/api/bac-a-sable | grep -q '"actif":true'
       - name: Ajout d'un champ puis refus SHACL
         run: |
           curl -fs -X POST -H 'Content-Type: application/json' -H 'Authorization: Bearer ci-jeton-administration' \

@@ -77,6 +77,11 @@ public class Widgets {
         depot.delete(exiger(id));
     }
 
+    /** Pour la remise à zéro du bac à sable. */
+    public void toutSupprimer() {
+        depot.deleteAll();
+    }
+
     public Donnees donnees(Widget w, String texte, Map<String, String> filtres, int page) {
         Domaine domaine = ontologies.exiger(w.getDomaine());
         Set<String> publies = Arrays.stream(w.getChamps().split(",")).filter(s -> !s.isBlank())

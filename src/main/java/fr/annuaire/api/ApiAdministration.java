@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import fr.annuaire.bacasable.BacASable;
 import fr.annuaire.modele.Modele.Domaine;
 import fr.annuaire.modele.Modele.DonneeRefusee;
 import fr.annuaire.modele.Modele.Entite;
@@ -34,10 +35,12 @@ import fr.annuaire.sources.ConnecteurSirene;
 import fr.annuaire.widget.Widget;
 import fr.annuaire.widget.Widgets;
 import fr.annuaire.widget.Widgets.NouveauWidget;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * API REST. Les lectures sont ouvertes ; toute modification exige le jeton d'administration
- * (voir {@link JetonAdministration}).
+ * (voir {@link JetonAdministration}), sauf les essais d'un visiteur quand le bac à sable est activé :
+ * ils passent par les contrôles de {@link BacASable}.
  */
 @RestController
 @RequestMapping("/api")
@@ -48,9 +51,11 @@ public class ApiAdministration {
     private final IndexRecherche index;
     private final ConnecteurSirene sirene;
     private final Widgets widgets;
+    private final BacASable bac;
 
     public ApiAdministration(Ontologies ontologies, Entites entites, IndexRecherche index,
-                             ConnecteurSirene sirene, Widgets widgets) {
+                             ConnecteurSirene sirene, Widgets widgets, BacASable bac) {
+        this.bac = bac;
         this.ontologies = ontologies;
         this.entites = entites;
         this.index = index;
@@ -67,18 +72,28 @@ public class ApiAdministration {
 
     @PostMapping("/domaines")
     @ResponseStatus(HttpStatus.CREATED)
-    public Domaine creerDomaine(@RequestBody NouveauDomaine nouveau) {
+    public Domaine creerDomaine(@RequestBody NouveauDomaine nouveau, HttpServletRequest requete) {
+        if (BacASable.visiteur(requete)) {
+            bac.verifierCreationDomaine(ontologies.domaines().size());
+        }
         return ontologies.creerDomaine(nouveau.libelle());
     }
 
     @PostMapping("/domaines/{id}/champs")
     @ResponseStatus(HttpStatus.CREATED)
-    public Domaine ajouterChamp(@PathVariable String id, @RequestBody NouveauChamp nouveau) {
+    public Domaine ajouterChamp(@PathVariable String id, @RequestBody NouveauChamp nouveau,
+                                HttpServletRequest requete) {
+        if (BacASable.visiteur(requete)) {
+            bac.verifierAjoutChamp(ontologies.exiger(id).champs().size());
+        }
         return ontologies.ajouterChamp(id, nouveau);
     }
 
     @DeleteMapping("/domaines/{id}/champs/{champ}")
-    public Domaine retirerChamp(@PathVariable String id, @PathVariable String champ) {
+    public Domaine retirerChamp(@PathVariable String id, @PathVariable String champ, HttpServletRequest requete) {
+        if (BacASable.visiteur(requete)) {
+            bac.verifierRetraitChamp(champ);
+        }
         Domaine d = ontologies.retirerChamp(id, champ);
         index.reconstruire();
         return d;
@@ -93,21 +108,30 @@ public class ApiAdministration {
 
     @PostMapping("/entites")
     @ResponseStatus(HttpStatus.CREATED)
-    public Entite creer(@RequestBody Entite saisie) {
+    public Entite creer(@RequestBody Entite saisie, HttpServletRequest requete) {
+        if (BacASable.visiteur(requete)) {
+            bac.verifierCreationFiche(entites.toutes().size(), saisie);
+        }
         return enregistrer(new Entite(null, saisie.nom(), saisie.siren(), saisie.commune(), saisie.codePostal(),
                 saisie.latitude(), saisie.longitude(), saisie.domaines(), saisie.champs()));
     }
 
     @PutMapping("/entites/{id}")
-    public Entite modifier(@PathVariable String id, @RequestBody Entite saisie) {
+    public Entite modifier(@PathVariable String id, @RequestBody Entite saisie, HttpServletRequest requete) {
         entite(id);
+        if (BacASable.visiteur(requete)) {
+            bac.verifierModificationFiche(id, saisie);
+        }
         return enregistrer(new Entite(id, saisie.nom(), saisie.siren(), saisie.commune(), saisie.codePostal(),
                 saisie.latitude(), saisie.longitude(), saisie.domaines(), saisie.champs()));
     }
 
     @DeleteMapping("/entites/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void supprimer(@PathVariable String id) {
+    public void supprimer(@PathVariable String id, HttpServletRequest requete) {
+        if (BacASable.visiteur(requete)) {
+            bac.verifierSuppressionFiche(id);
+        }
         if (!entites.supprimer(id)) {
             throw new Introuvable("Entité inconnue");
         }
@@ -153,14 +177,28 @@ public class ApiAdministration {
 
     @PostMapping("/widgets")
     @ResponseStatus(HttpStatus.CREATED)
-    public Widget creerWidget(@RequestBody NouveauWidget nouveau) {
+    public Widget creerWidget(@RequestBody NouveauWidget nouveau, HttpServletRequest requete) {
+        if (BacASable.visiteur(requete)) {
+            bac.verifierCreationWidget(widgets.tous().size(), nouveau.origines());
+        }
         return widgets.creer(nouveau);
     }
 
     @DeleteMapping("/widgets/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void supprimerWidget(@PathVariable UUID id) {
+    public void supprimerWidget(@PathVariable UUID id, HttpServletRequest requete) {
+        if (BacASable.visiteur(requete)) {
+            bac.verifierSuppressionWidget(id);
+        }
         widgets.supprimer(id);
+    }
+
+    // --- Bac à sable ---
+
+    /** Bac à sable activé ou non, heure de remise à zéro, limites et éléments protégés. */
+    @GetMapping("/bac-a-sable")
+    public BacASable.Etat bacASable() {
+        return bac.etat();
     }
 
     static Map<String, String> filtres(Map<String, String> parametres) {
@@ -180,6 +218,11 @@ public class ApiAdministration {
         @ExceptionHandler(DonneeRefusee.class)
         ProblemDetail refusee(DonneeRefusee e) {
             return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
+        }
+
+        @ExceptionHandler(BacASable.Refus.class)
+        ProblemDetail refusAuVisiteur(BacASable.Refus e) {
+            return ProblemDetail.forStatusAndDetail(e.statut(), e.getMessage());
         }
 
         @ExceptionHandler(Introuvable.class)

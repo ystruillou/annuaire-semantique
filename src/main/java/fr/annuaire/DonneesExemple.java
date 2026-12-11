@@ -7,7 +7,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import fr.annuaire.modele.Modele.Entite;
@@ -21,10 +22,11 @@ import fr.annuaire.widget.Widgets.NouveauWidget;
 
 /**
  * Remplit une base vide avec un domaine, des entités fictives et deux widgets, pour la démonstration.
- * Activé par {@code annuaire.exemple=true}. Les sociétés sont inventées ; seules les communes existent.
+ * Activé par {@code annuaire.exemple=true}, et à chaque remise à zéro du bac à sable.
+ * Les sociétés sont inventées ; seules les communes existent.
  */
 @Component
-@ConditionalOnProperty(name = "annuaire.exemple", havingValue = "true")
+@Order(1)
 public class DonneesExemple implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DonneesExemple.class);
@@ -33,8 +35,13 @@ public class DonneesExemple implements ApplicationRunner {
     private final Entites entites;
     private final IndexRecherche index;
     private final Widgets widgets;
+    private final boolean actif;
 
-    public DonneesExemple(Ontologies ontologies, Entites entites, IndexRecherche index, Widgets widgets) {
+    public DonneesExemple(Ontologies ontologies, Entites entites, IndexRecherche index, Widgets widgets,
+                          @Value("${annuaire.exemple:false}") boolean exemple,
+                          @Value("${annuaire.bac-a-sable.actif:false}") boolean bacASable) {
+        // Avec le bac à sable, c'est la remise à zéro qui crée les données d'exemple.
+        this.actif = exemple && !bacASable;
         this.ontologies = ontologies;
         this.entites = entites;
         this.index = index;
@@ -43,9 +50,13 @@ public class DonneesExemple implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (!ontologies.domaines().isEmpty()) {
-            return;
+        if (actif && ontologies.domaines().isEmpty()) {
+            remplir();
         }
+    }
+
+    /** Crée les données d'exemple. La base doit être vide. */
+    public void remplir() {
         String d = ontologies.creerDomaine("Nautisme").id();
         ontologies.ajouterChamp(d, new NouveauChamp("Activité", TypeChamp.TEXTE, true));
         ontologies.ajouterChamp(d, new NouveauChamp("Effectif", TypeChamp.NOMBRE, false));

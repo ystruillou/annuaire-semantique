@@ -4,7 +4,7 @@ Démonstrateur personnel : un annuaire d'entreprises dont la structure des fiche
 
 Il réunit dans une petite application les techniques d'une plateforme de données sémantiques : base RDF interrogée en SPARQL, validation SHACL, index Elasticsearch, API REST et GraphQL, widgets intégrables dans un site tiers, connecteur vers une source externe.
 
-Démonstration en ligne : https://directory.tikoad-services.info (interface d'administration) et https://directory.tikoad-services.info/demo.html (les widgets dans la page d'un faux site partenaire). La consultation est libre ; les modifications demandent un jeton.
+Démonstration en ligne : https://directory.tikoad-services.info (interface d'administration) et https://directory.tikoad-services.info/demo.html (les widgets dans la page d'un faux site partenaire). La démonstration est ouverte : sans compte, on peut ajouter des domaines, des champs, des fiches et des widgets. Les données d'exemple sont protégées et la base est remise à zéro chaque nuit (voir « Bac à sable »).
 
 Ce n'est pas un produit. Les sociétés des données d'exemple sont fictives.
 
@@ -15,7 +15,7 @@ Ce n'est pas un produit. Les sociétés des données d'exemple sont fictives.
 - **Recherche.** Plein texte en français, filtres exacts et décompte par facette. Un champ ajouté par un administrateur devient aussitôt cherchable et, s'il l'a demandé, filtrable.
 - **Deux API sur les mêmes services.** REST pour lire et écrire, GraphQL en lecture.
 - **Widgets.** Annuaire ou carte, configurés dans l'application, posés sur un autre site par une balise. Le widget ne reçoit que les champs que l'administrateur a choisi de publier, et seulement sur les sites qu'il a autorisés.
-- **Interface d'administration** en Angular : domaines et champs, fiches (le formulaire est construit à partir des champs définis dans l'ontologie), widgets.
+- **Interface d'administration** en Angular : domaines et champs, fiches (le formulaire est construit à partir des champs définis dans l'ontologie), widgets. Polices Archivo et Source Serif 4 (licence SIL OFL, fichiers dans `admin/public/fonts`).
 - **Source externe.** Préremplissage d'une fiche à partir du répertoire Sirene, par l'API publique « Recherche d'entreprises ».
 
 ## Architecture
@@ -111,9 +111,20 @@ curl -X POST http://localhost:8096/api/entites ^
   -d "{\"nom\":\"Test\",\"domaines\":[\"nautisme\"],\"champs\":{\"nautisme-effectif\":\"beaucoup\"}}"
 ```
 
+## Bac à sable
+
+Activé par `ANNUAIRE_BAC_A_SABLE=true` (c'est la valeur par défaut du `docker-compose.yml` de démonstration, et pas celle de l'application seule).
+
+- Un visiteur sans jeton peut créer des domaines, ajouter et retirer des champs, créer, modifier et supprimer des fiches, créer et supprimer des widgets.
+- Ce qui existait à la dernière remise à zéro (les données d'exemple) est protégé : un visiteur ne peut ni le modifier ni le supprimer (réponse 403).
+- Le volume est plafonné : 10 domaines, 15 champs par domaine, 150 fiches, 20 widgets, textes courts, requêtes de 16 Ko au plus, 60 modifications par adresse IP et 1 500 en tout par jour (réponse 422 ou 429). Les valeurs se règlent dans `application.properties`.
+- Au démarrage puis chaque nuit à 3 h (heure de Paris), la base RDF et les widgets sont vidés, les données d'exemple recréées et l'index reconstruit. Tout ce qui a été ajouté, y compris avec le jeton, disparaît.
+- Le jeton d'administration lève toutes ces limites. Un jeton présent mais faux est refusé, même en bac à sable ; la reconstruction de l'index reste réservée au jeton.
+- `GET /api/bac-a-sable` indique si le mode est actif, l'heure de remise à zéro, les limites et les identifiants protégés ; l'interface s'en sert pour masquer les boutons qui seraient refusés.
+
 ## Sécurité
 
-- Les lectures sont ouvertes. Toute écriture exige l'en-tête `Authorization: Bearer <jeton>` ; sans jeton configuré, elles sont toutes refusées.
+- Les lectures sont ouvertes. Toute écriture exige l'en-tête `Authorization: Bearer <jeton>`, sauf les essais du bac à sable décrits ci-dessus ; sans jeton configuré et hors bac à sable, elles sont toutes refusées.
 - Les requêtes SPARQL sont paramétrées : une valeur saisie ne peut pas modifier la requête (un test le vérifie).
 - Le widget insère les données comme du texte, jamais comme du HTML, et charge la bibliothèque de cartes avec un contrôle d'intégrité.
 - Fuseki, Elasticsearch et PostgreSQL ne sont pas exposés hors du réseau Docker.
@@ -123,7 +134,8 @@ curl -X POST http://localhost:8096/api/entites ^
 - Pas de comptes ni de droits par domaine : un seul jeton d'administration.
 - Les champs de domaine ont trois types (texte, nombre, oui/non) et une seule valeur.
 - En mode Fuseki, chaque opération ouvre une connexion HTTP : le chargement en masse est lent.
-- Les tests automatisés couvrent la couche sémantique ; le reste est vérifié par l'intégration continue, sur les services réels.
+- Les tests automatisés couvrent la couche sémantique et les règles du bac à sable ; le reste est vérifié par l'intégration continue, sur les services réels.
+- La limite par adresse du bac à sable compte l'adresse transmise par le proxy HTTPS ; elle freine un visiteur, pas une attaque répartie, que le plafond global arrête.
 
 ## Technique
 
