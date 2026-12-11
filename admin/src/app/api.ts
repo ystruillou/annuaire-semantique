@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse, HttpInterceptorFn, HttpParams } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 
 export type TypeChamp = 'TEXTE' | 'NOMBRE' | 'OUI_NON';
@@ -13,6 +13,13 @@ export interface Entite {
 export interface Facette { champ: string; libelle: string; valeurs: { valeur: string; nombre: number }[]; }
 export interface Resultat { total: number; entites: Entite[]; facettes: Facette[]; }
 export interface Widget { id: string; nom: string; type: 'annuaire' | 'carte'; domaine: string; champs: string; origines: string; }
+
+export interface EtatBacASable {
+  actif: boolean;
+  heureRemise: number;
+  limites: { ecrituresParAdresse: number; domaines: number; champsParDomaine: number; fiches: number; widgets: number };
+  proteges: { domaines: string[]; champs: string[]; fiches: string[]; widgets: string[] };
+}
 
 const CLE = 'annuaire.jeton';
 
@@ -32,6 +39,27 @@ export class Session {
       sessionStorage.removeItem(CLE);
     }
     this.jeton.set(propre);
+  }
+}
+
+/**
+ * Le bac à sable de la démonstration en ligne. Un visiteur sans jeton peut faire des essais ;
+ * les éléments d'exemple lui sont signalés comme protégés, et les boutons qui seraient refusés sont masqués.
+ */
+@Injectable({ providedIn: 'root' })
+export class BacASable {
+  private readonly session = inject(Session);
+  readonly etat = signal<EtatBacASable | null>(null);
+
+  /** Vrai si l'écran doit appliquer les règles du visiteur. */
+  readonly visiteur = computed(() => !!this.etat()?.actif && !this.session.jeton());
+
+  constructor() {
+    inject(HttpClient).get<EtatBacASable>('/api/bac-a-sable').subscribe({ next: e => this.etat.set(e), error: () => {} });
+  }
+
+  protege(genre: 'domaines' | 'champs' | 'fiches' | 'widgets', id: string | null): boolean {
+    return this.visiteur() && !!id && (this.etat()?.proteges[genre] ?? []).includes(id);
   }
 }
 
@@ -109,7 +137,12 @@ export class Api {
 /** Message lisible à partir d'une réponse d'erreur de l'API (format « problem+json »). */
 export function messageErreur(e: unknown): string {
   if (e instanceof HttpErrorResponse) {
-    if (e.status === 401) return "Jeton d'administration absent ou refusé.";
+    if (e.status === 401) {
+      // Appelée hors contexte d'injection (dans un subscribe) : le jeton est relu là où la session le range.
+      return sessionStorage.getItem(CLE)
+        ? "Le jeton d'administration saisi est refusé. Effacez-le pour revenir au mode démonstration."
+        : "Cette modification demande le jeton d'administration.";
+    }
     if (e.status === 0) return 'Le serveur ne répond pas.';
     const detail = (e.error as { detail?: string } | null)?.detail;
     return detail ?? `Erreur ${e.status}.`;

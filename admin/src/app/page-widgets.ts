@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { Api, Domaine, Widget, messageErreur } from './api';
+import { Api, BacASable, Domaine, Widget, messageErreur } from './api';
 
 /**
  * Configuration des widgets : type, domaine, champs publiés, sites autorisés.
@@ -14,16 +14,20 @@ import { Api, Domaine, Widget, messageErreur } from './api';
     <h2>Widgets</h2>
     <p class="aide">Un widget ne publie que les champs cochés ici, et seulement sur les sites autorisés.</p>
     @if (erreur()) { <p class="erreur" role="alert">{{ erreur() }}</p> }
+    @if (succes()) { <p class="succes" role="status">{{ succes() }}</p> }
 
     @for (w of widgets(); track w.id) {
       <section class="carte">
-        <h3>{{ w.nom }} <code>{{ w.type }}</code></h3>
+        <h3>{{ w.nom }} <code>{{ w.type }}</code>
+          @if (bac.protege('widgets', w.id)) { <span class="pastille">exemple</span> }</h3>
         <p class="aide">Domaine : {{ w.domaine }} · champs publiés : {{ w.champs || 'aucun' }} ·
           sites autorisés : {{ w.origines === '*' ? 'tous' : w.origines }}</p>
         <label>Code à coller dans le site partenaire
           <textarea readonly rows="2" (focus)="selectionner($event)">{{ code(w) }}</textarea>
         </label>
-        <p class="actions"><button type="button" class="danger" (click)="supprimer(w)">Supprimer</button></p>
+        @if (!bac.protege('widgets', w.id)) {
+          <p class="actions"><button type="button" class="danger" (click)="supprimer(w)">Supprimer</button></p>
+        }
       </section>
     } @empty {
       <p class="aide">Aucun widget.</p>
@@ -65,6 +69,8 @@ import { Api, Domaine, Widget, messageErreur } from './api';
 })
 export class PageWidgets {
   private readonly api = inject(Api);
+  protected readonly bac = inject(BacASable);
+  protected readonly succes = signal('');
 
   protected readonly widgets = signal<Widget[]>([]);
   protected readonly domaines = signal<Domaine[]>([]);
@@ -85,7 +91,7 @@ export class PageWidgets {
   constructor() {
     this.api.domaines().subscribe({
       next: liste => { this.domaines.set(liste); this.domaine = liste[0]?.id ?? ''; this.choisis.set([]); },
-      error: e => this.erreur.set(messageErreur(e)),
+      error: e => { this.succes.set(''); this.erreur.set(messageErreur(e)); },
     });
     this.charger();
   }
@@ -105,8 +111,11 @@ export class PageWidgets {
   protected creer(): void {
     const origines = this.origines.split(',').map(o => o.trim()).filter(Boolean);
     this.api.creerWidget({ nom: this.nom, type: this.type, domaine: this.domaine, champs: this.choisis(), origines }).subscribe({
-      next: () => { this.nom = ''; this.origines = ''; this.choisis.set([]); this.charger(); },
-      error: e => this.erreur.set(messageErreur(e)),
+      next: w => {
+        this.nom = ''; this.origines = ''; this.choisis.set([]); this.charger();
+        this.succes.set(`Widget « ${w.nom} » créé. Il apparaît sur la page du site partenaire.`);
+      },
+      error: e => { this.succes.set(''); this.erreur.set(messageErreur(e)); },
     });
   }
 
@@ -114,14 +123,14 @@ export class PageWidgets {
     if (!confirm(`Supprimer le widget « ${w.nom} » ? Les sites qui l'affichent ne recevront plus de données.`)) return;
     this.api.supprimerWidget(w.id).subscribe({
       next: () => this.charger(),
-      error: e => this.erreur.set(messageErreur(e)),
+      error: e => { this.succes.set(''); this.erreur.set(messageErreur(e)); },
     });
   }
 
   private charger(): void {
     this.api.widgets().subscribe({
       next: liste => { this.erreur.set(''); this.widgets.set(liste); },
-      error: e => this.erreur.set(messageErreur(e)),
+      error: e => { this.succes.set(''); this.erreur.set(messageErreur(e)); },
     });
   }
 }

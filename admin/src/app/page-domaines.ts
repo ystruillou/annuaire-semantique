@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { Api, Champ, Domaine, TypeChamp, messageErreur } from './api';
+import { Api, BacASable, Champ, Domaine, TypeChamp, messageErreur } from './api';
 
 interface BrouillonChamp { libelle: string; type: TypeChamp; facette: boolean; }
 
@@ -17,7 +17,17 @@ interface BrouillonChamp { libelle: string; type: TypeChamp; facette: boolean; }
     <p class="aide">Un champ ajouté ici apparaît aussitôt dans le formulaire des fiches et dans la recherche.
       Marqué « filtre », il devient aussi une facette, dans la recherche comme dans les widgets.</p>
 
+    @if (bac.visiteur()) {
+      <ol class="parcours" aria-label="Essayer en quatre étapes">
+        <li><strong>Ajoutez un champ</strong> au domaine Nautisme, par exemple « Label », de type Texte, coché Filtre.</li>
+        <li><strong>Créez une fiche</strong> dans Fiches : le champ figure déjà dans le formulaire.</li>
+        <li><strong>Cherchez</strong> : le champ sert de filtre, avec le nombre de fiches par valeur.</li>
+        <li><strong>Publiez-le</strong> dans un widget, puis ouvrez le site partenaire.</li>
+      </ol>
+    }
+
     @if (erreur()) { <p class="erreur" role="alert">{{ erreur() }}</p> }
+    @if (succes()) { <p class="succes" role="status">{{ succes() }}</p> }
 
     @for (d of domaines(); track d.id) {
       <section class="carte">
@@ -32,7 +42,13 @@ interface BrouillonChamp { libelle: string; type: TypeChamp; facette: boolean; }
                   <td>{{ libelleType(c.type) }}</td>
                   <td>{{ c.facette ? 'oui' : '' }}</td>
                   <td><code>{{ c.id }}</code></td>
-                  <td class="droite"><button type="button" class="discret" (click)="retirer(d, c)">Retirer</button></td>
+                  <td class="droite">
+                    @if (bac.protege('champs', c.id)) {
+                      <span class="pastille" title="Champ d'exemple, protégé dans la démonstration">exemple</span>
+                    } @else {
+                      <button type="button" class="discret" (click)="retirer(d, c)">Retirer</button>
+                    }
+                  </td>
                 </tr>
               }
             </tbody>
@@ -74,9 +90,11 @@ interface BrouillonChamp { libelle: string; type: TypeChamp; facette: boolean; }
 })
 export class PageDomaines {
   private readonly api = inject(Api);
+  protected readonly bac = inject(BacASable);
 
   protected readonly domaines = signal<Domaine[]>([]);
   protected readonly erreur = signal('');
+  protected readonly succes = signal('');
   protected nouveauDomaine = '';
   private readonly brouillons = new Map<string, BrouillonChamp>();
 
@@ -99,36 +117,46 @@ export class PageDomaines {
 
   protected creer(): void {
     this.api.creerDomaine(this.nouveauDomaine).subscribe({
-      next: () => { this.nouveauDomaine = ''; this.charger(); },
-      error: e => this.erreur.set(messageErreur(e)),
+      next: d => {
+        this.nouveauDomaine = '';
+        this.charger();
+        this.succes.set(`Domaine « ${d.libelle} » créé. Ajoutez-lui des champs ci-dessus.`);
+      },
+      error: e => { this.succes.set(''); this.erreur.set(messageErreur(e)); },
     });
   }
 
   protected ajouter(d: Domaine): void {
     const b = this.brouillon(d);
     this.api.ajouterChamp(d.id, { ...b, facette: b.facette && b.type === 'TEXTE' }).subscribe({
-      next: maj => { this.brouillons.delete(d.id); this.remplacer(maj); },
-      error: e => this.erreur.set(messageErreur(e)),
+      next: maj => {
+        this.brouillons.delete(d.id);
+        this.remplacer(maj);
+        this.succes.set(`Champ « ${b.libelle.trim()} » ajouté à ${maj.libelle}. Il figure déjà dans le formulaire des fiches`
+          + (b.facette && b.type === 'TEXTE' ? ' et dans les filtres de la recherche.' : ' et dans la recherche.'));
+      },
+      error: e => { this.succes.set(''); this.erreur.set(messageErreur(e)); },
     });
   }
 
   protected retirer(d: Domaine, c: Champ): void {
     if (!confirm(`Retirer le champ « ${c.libelle} » et ses valeurs sur toutes les fiches ?`)) return;
     this.api.retirerChamp(d.id, c.id).subscribe({
-      next: maj => this.remplacer(maj),
-      error: e => this.erreur.set(messageErreur(e)),
+      next: maj => { this.remplacer(maj); this.succes.set(`Champ « ${c.libelle} » retiré, avec ses valeurs.`); },
+      error: e => { this.succes.set(''); this.erreur.set(messageErreur(e)); },
     });
   }
 
   private remplacer(maj: Domaine): void {
     this.erreur.set('');
+    this.succes.set('');
     this.domaines.update(liste => liste.map(x => (x.id === maj.id ? maj : x)));
   }
 
   private charger(): void {
     this.api.domaines().subscribe({
       next: liste => { this.erreur.set(''); this.domaines.set(liste); },
-      error: e => this.erreur.set(messageErreur(e)),
+      error: e => { this.succes.set(''); this.erreur.set(messageErreur(e)); },
     });
   }
 }

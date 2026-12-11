@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { Api, Champ, Domaine, Entite, Resultat, messageErreur } from './api';
+import { Api, BacASable, Champ, Domaine, Entite, Resultat, messageErreur } from './api';
 
 function ficheVide(domaine: string): Entite {
   return {
@@ -19,7 +19,10 @@ function ficheVide(domaine: string): Entite {
   imports: [FormsModule],
   template: `
     <h2>Fiches</h2>
+    <p class="aide">Le formulaire d'une fiche n'a aucun champ de domaine écrit dans le code : il est construit
+      à partir des champs définis dans l'ontologie.</p>
     @if (erreur()) { <p class="erreur" role="alert">{{ erreur() }}</p> }
+    @if (succes()) { <p class="succes" role="status">{{ succes() }}</p> }
 
     <section class="carte">
       <form class="ligne" (ngSubmit)="chercher(0)">
@@ -47,10 +50,11 @@ function ficheVide(domaine: string): Entite {
         <tbody>
           @for (e of resultat().entites; track e.id) {
             <tr [class.choisie]="fiche()?.id === e.id">
-              <td>{{ e.nom }}</td>
+              <td>{{ e.nom }} @if (bac.protege('fiches', e.id)) { <span class="pastille">exemple</span> }</td>
               <td>{{ e.codePostal }} {{ e.commune }}</td>
               <td>{{ e.domaines.join(', ') }}</td>
-              <td class="droite"><button type="button" class="discret" (click)="ouvrir(e)">Modifier</button></td>
+              <td class="droite"><button type="button" class="discret" (click)="ouvrir(e)">
+                {{ bac.protege('fiches', e.id) ? 'Consulter' : 'Modifier' }}</button></td>
             </tr>
           } @empty {
             <tr><td colspan="4" class="aide">Aucun résultat.</td></tr>
@@ -66,7 +70,11 @@ function ficheVide(domaine: string): Entite {
 
     @if (fiche(); as f) {
       <section class="carte">
-        <h3>{{ f.id ? 'Modifier la fiche' : 'Nouvelle fiche' }}</h3>
+        <h3>{{ !f.id ? 'Nouvelle fiche' : bac.protege('fiches', f.id) ? "Fiche d'exemple" : 'Modifier la fiche' }}</h3>
+        @if (bac.protege('fiches', f.id)) {
+          <p class="info">Les fiches d'exemple sont protégées dans la démonstration.
+            Pour essayer un champ que vous avez ajouté, <button type="button" class="lien" (click)="nouvelle()">créez une fiche</button>.</p>
+        }
 
         @if (!f.id) {
           <form class="ligne" (ngSubmit)="chercherSirene()">
@@ -120,9 +128,11 @@ function ficheVide(domaine: string): Entite {
           }
 
           <p class="large actions">
-            <button type="submit">Enregistrer</button>
+            @if (!bac.protege('fiches', f.id)) { <button type="submit">Enregistrer</button> }
             <button type="button" class="discret" (click)="fiche.set(null)">Fermer</button>
-            @if (f.id) { <button type="button" class="danger" (click)="supprimer(f)">Supprimer</button> }
+            @if (f.id && !bac.protege('fiches', f.id)) {
+              <button type="button" class="danger" (click)="supprimer(f)">Supprimer</button>
+            }
           </p>
         </form>
       </section>
@@ -131,6 +141,8 @@ function ficheVide(domaine: string): Entite {
 })
 export class PageEntites {
   private readonly api = inject(Api);
+  protected readonly bac = inject(BacASable);
+  protected readonly succes = signal('');
 
   protected readonly domaines = signal<Domaine[]>([]);
   protected readonly resultat = signal<Resultat>({ total: 0, entites: [], facettes: [] });
@@ -148,7 +160,7 @@ export class PageEntites {
   constructor() {
     this.api.domaines().subscribe({
       next: liste => this.domaines.set(liste),
-      error: e => this.erreur.set(messageErreur(e)),
+      error: e => { this.succes.set(''); this.erreur.set(messageErreur(e)); },
     });
     this.chercher(0);
   }
@@ -171,7 +183,7 @@ export class PageEntites {
   protected chercher(page: number): void {
     this.api.chercher(this.texte, this.domaine, this.filtres, page).subscribe({
       next: r => { this.erreur.set(''); this.page.set(page); this.resultat.set(r); },
-      error: e => this.erreur.set(messageErreur(e)),
+      error: e => { this.succes.set(''); this.erreur.set(messageErreur(e)); },
     });
   }
 
@@ -197,7 +209,7 @@ export class PageEntites {
   protected chercherSirene(): void {
     this.api.sirene(this.texteSirene).subscribe({
       next: liste => { this.erreur.set(''); this.propositions.set(liste); },
-      error: e => this.erreur.set(messageErreur(e)),
+      error: e => { this.succes.set(''); this.erreur.set(messageErreur(e)); },
     });
   }
 
@@ -219,16 +231,20 @@ export class PageEntites {
       if (permis.has(id) && valeur !== null && valeur !== undefined && valeur !== '') champs[id] = valeur;
     }
     this.api.enregistrer({ ...f, champs }).subscribe({
-      next: () => { this.fiche.set(null); this.chercher(this.page()); },
-      error: e => this.erreur.set(messageErreur(e)),
+      next: e => {
+        this.fiche.set(null);
+        this.chercher(this.page());
+        this.succes.set(`Fiche « ${e.nom} » enregistrée. Elle est déjà dans l'index de recherche.`);
+      },
+      error: e => { this.succes.set(''); this.erreur.set(messageErreur(e)); },
     });
   }
 
   protected supprimer(f: Entite): void {
     if (!f.id || !confirm(`Supprimer la fiche « ${f.nom} » ?`)) return;
     this.api.supprimer(f.id).subscribe({
-      next: () => { this.fiche.set(null); this.chercher(0); },
-      error: e => this.erreur.set(messageErreur(e)),
+      next: () => { this.fiche.set(null); this.chercher(0); this.succes.set(`Fiche « ${f.nom} » supprimée.`); },
+      error: e => { this.succes.set(''); this.erreur.set(messageErreur(e)); },
     });
   }
 }
