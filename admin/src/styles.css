@@ -188,6 +188,20 @@ tbody tr:hover td { background: #fbf9f5; }
 tr.choisie td { background: var(--lichen-clair); }
 .droite { text-align: right; white-space: nowrap; }
 
+.entete-page { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 20px; }
+.entete-page .aide { margin-bottom: 16px; }
+.entete-page .principal { margin-bottom: 18px; }
+button.principal { background: var(--ajonc); border-color: var(--ajonc); color: var(--nuit); font-size: 15.5px; padding: 9px 20px; }
+button.principal:hover { background: #f3b929; }
+.succes a { margin-left: 6px; font-family: var(--titre); font-weight: 600; color: var(--lichen); }
+
+.formulaire-fiche { border: 2px solid var(--lichen); scroll-margin-top: 16px; }
+.formulaire-fiche:focus { outline: none; }
+.champs-domaine { border-top: 1px solid var(--filet); padding-top: 12px; }
+.titre-champs { margin: 0 0 10px; font-family: var(--titre); font-weight: 650; font-size: 15px; color: var(--nuit); }
+.champs-domaine label > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pastille.nouveau { color: #123f37; background: var(--lichen-clair); border-color: #b9d8d0; }
+
 /* --- Formulaires ---------------------------------------------------------- */
 
 label {

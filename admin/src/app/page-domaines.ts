@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { Api, BacASable, Champ, Domaine, TypeChamp, messageErreur } from './api';
 
@@ -11,7 +12,7 @@ interface BrouillonChamp { libelle: string; type: TypeChamp; facette: boolean; }
  */
 @Component({
   selector: 'app-page-domaines',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <h2>Domaines d'intérêt et champs</h2>
     <p class="aide">Un champ ajouté ici apparaît aussitôt dans le formulaire des fiches et dans la recherche.
@@ -20,14 +21,20 @@ interface BrouillonChamp { libelle: string; type: TypeChamp; facette: boolean; }
     @if (bac.visiteur()) {
       <ol class="parcours" aria-label="Essayer en quatre étapes">
         <li><strong>Ajoutez un champ</strong> au domaine Nautisme, par exemple « Label », de type Texte, coché Filtre.</li>
-        <li><strong>Créez une fiche</strong> dans Fiches : le champ figure déjà dans le formulaire.</li>
-        <li><strong>Cherchez</strong> : le champ sert de filtre, avec le nombre de fiches par valeur.</li>
+        <li><strong>Créez une fiche</strong> (lien proposé après l'ajout, ou bouton « Nouvelle fiche ») : le champ figure dans le formulaire.</li>
+        <li><strong>Filtrez</strong> la liste des fiches par ce champ : le nombre de fiches par valeur s'affiche.</li>
         <li><strong>Publiez-le</strong> dans un widget, puis ouvrez le site partenaire.</li>
       </ol>
     }
 
     @if (erreur()) { <p class="erreur" role="alert">{{ erreur() }}</p> }
-    @if (succes()) { <p class="succes" role="status">{{ succes() }}</p> }
+    @if (succes()) {
+      <p class="succes" role="status">{{ succes() }}
+        @if (domaineEssai()) {
+          <a [routerLink]="['/fiches']" [queryParams]="{ nouvelle: domaineEssai() }">Créer une fiche avec ce champ →</a>
+        }
+      </p>
+    }
 
     @for (d of domaines(); track d.id) {
       <section class="carte">
@@ -95,6 +102,8 @@ export class PageDomaines {
   protected readonly domaines = signal<Domaine[]>([]);
   protected readonly erreur = signal('');
   protected readonly succes = signal('');
+  /** Domaine du dernier champ ajouté, pour proposer d'en créer aussitôt une fiche. */
+  protected readonly domaineEssai = signal('');
   protected nouveauDomaine = '';
   private readonly brouillons = new Map<string, BrouillonChamp>();
 
@@ -132,6 +141,7 @@ export class PageDomaines {
       next: maj => {
         this.brouillons.delete(d.id);
         this.remplacer(maj);
+        this.domaineEssai.set(maj.id);
         this.succes.set(`Champ « ${b.libelle.trim()} » ajouté à ${maj.libelle}. Il figure déjà dans le formulaire des fiches`
           + (b.facette && b.type === 'TEXTE' ? ' et dans les filtres de la recherche.' : ' et dans la recherche.'));
       },
@@ -150,6 +160,7 @@ export class PageDomaines {
   private remplacer(maj: Domaine): void {
     this.erreur.set('');
     this.succes.set('');
+    this.domaineEssai.set('');
     this.domaines.update(liste => liste.map(x => (x.id === maj.id ? maj : x)));
   }
 
